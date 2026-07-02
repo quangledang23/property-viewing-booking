@@ -1,0 +1,17 @@
+# ---- .NET ----
+[Bb]in/
+[Oo]bj/
+*.user
+.vs/
+
+# ---- Node / Vite ----
+node_modules/
+dist/
+*.local
+
+# ---- Editor / tooling ----
+.idea/
+.vscode/
+.claude/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,703 @@
+/* Viewly — component styles ported faithfully from Property Viewings.dc.html.
+   The design used inline styles + style-hover; here those become classes so
+   hover/focus states work in React. All colours, radii and shadows are 1:1. */
+
+.vv-root {
+  min-height: 100vh;
+  color: #0f1a2e;
+  background: radial-gradient(
+    120% 60% at 50% -10%,
+    color-mix(in srgb, var(--brand) 8%, #f7f9fc) 0%,
+    #f7f9fc 60%
+  );
+}
+
+/* ---------- Header ---------- */
+.vv-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: rgba(247, 249, 252, 0.85);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid #e2e8f0;
+}
+.vv-header-inner {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 14px 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.vv-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.vv-logo {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--brand);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 19px;
+  box-shadow: 0 8px 16px -8px color-mix(in srgb, var(--brand) 70%, transparent);
+}
+.vv-brand-name {
+  font-weight: 800;
+  font-size: 17px;
+  letter-spacing: -0.01em;
+  line-height: 1;
+}
+.vv-brand-name .accent {
+  color: var(--brand);
+}
+.vv-brand-sub {
+  font-size: 12px;
+  color: #5a6474;
+  font-weight: 600;
+  margin-top: 3px;
+  line-height: 1;
+}
+
+.vv-user-chip {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 5px 12px 5px 6px;
+  border-radius: 999px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 1px 2px rgba(15, 26, 46, 0.05);
+}
+.vv-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--brand) 12%, #fff);
+  color: var(--brand);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 13px;
+  flex: none;
+}
+.vv-user-name {
+  font-weight: 700;
+  font-size: 13px;
+  color: #0f1a2e;
+  line-height: 1.1;
+}
+.vv-user-email {
+  font-size: 11px;
+  color: #5a6474;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+/* ---------- Buttons ---------- */
+.vv-btn-outline {
+  height: 38px;
+  padding: 0 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: #fff;
+  color: #33415c;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+}
+.vv-btn-outline:hover {
+  background: #f1f5f9;
+}
+
+.vv-btn-primary {
+  height: 40px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 10px;
+  background: var(--brand);
+  color: #fff;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  box-shadow: 0 10px 20px -10px color-mix(in srgb, var(--brand) 65%, transparent);
+}
+.vv-btn-primary:hover {
+  background: color-mix(in srgb, var(--brand) 84%, #000);
+}
+
+/* ---------- Main / heading ---------- */
+.vv-main {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 34px 28px 80px;
+}
+.vv-title {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.vv-subtitle {
+  margin: 8px 0 0;
+  font-size: 15px;
+  color: #445063;
+  font-weight: 500;
+  max-width: 560px;
+}
+
+/* ---------- Search bar ---------- */
+.vv-search {
+  margin-top: 22px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  padding: 20px 22px;
+  box-shadow: 0 1px 2px rgba(15, 26, 46, 0.05),
+    0 18px 40px -26px rgba(15, 26, 46, 0.22);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  align-items: flex-end;
+}
+.vv-field-property {
+  flex: 1 1 260px;
+  min-width: 220px;
+}
+.vv-field-date {
+  flex: 0 1 180px;
+  min-width: 150px;
+}
+.vv-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #5a6474;
+  margin-bottom: 8px;
+}
+.vv-control {
+  width: 100%;
+  height: 46px;
+  border: 1px solid #cbd5e1;
+  border-radius: 11px;
+  padding: 0 14px;
+  font-weight: 600;
+  font-size: 15px;
+  color: #0f1a2e;
+  background: #fff;
+}
+select.vv-control {
+  cursor: pointer;
+}
+.vv-search-btn {
+  height: 46px;
+  padding: 0 24px;
+  border: none;
+  border-radius: 11px;
+  background: var(--brand);
+  color: #fff;
+  font-weight: 700;
+  font-size: 15px;
+  cursor: pointer;
+  box-shadow: 0 10px 20px -10px color-mix(in srgb, var(--brand) 65%, transparent);
+  transition: background 0.12s ease;
+}
+.vv-search-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--brand) 84%, #000);
+}
+.vv-search-btn:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+/* ---------- Summary + legend ---------- */
+.vv-summary-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 30px 2px 16px;
+}
+.vv-summary {
+  font-size: 14px;
+  color: #445063;
+  font-weight: 600;
+}
+.vv-legend {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+}
+.vv-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #445063;
+}
+.vv-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+}
+.vv-swatch.avail {
+  background: color-mix(in srgb, var(--brand) 10%, #fff);
+  border: 1px solid color-mix(in srgb, var(--brand) 30%, #fff);
+}
+.vv-swatch.booked {
+  background: #eef1f5;
+  border: 1px solid #dde3eb;
+}
+.vv-swatch.mine {
+  background: var(--brand);
+}
+
+/* ---------- Day grid ---------- */
+.vv-days {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.vv-day-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-shadow: 0 1px 2px rgba(15, 26, 46, 0.05);
+}
+.vv-day-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.vv-day-weekday {
+  font-weight: 800;
+  font-size: 16px;
+  letter-spacing: -0.01em;
+}
+.vv-day-date {
+  color: #5a6474;
+  font-size: 13px;
+  font-weight: 600;
+  margin-top: 2px;
+}
+.vv-day-badge {
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--brand) 9%, #fff);
+  color: var(--brand);
+  font-size: 12px;
+  font-weight: 700;
+}
+.vv-cells {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.vv-slot {
+  height: 44px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border-radius: 10px;
+  font-size: 14px;
+}
+.vv-slot.available {
+  border: 1px solid color-mix(in srgb, var(--brand) 30%, #fff);
+  background: color-mix(in srgb, var(--brand) 10%, #fff);
+  color: var(--brand);
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease,
+    border-color 0.12s ease, color 0.12s ease;
+}
+.vv-slot.available:hover {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+  transform: translateY(-1px);
+  box-shadow: 0 9px 16px -8px color-mix(in srgb, var(--brand) 60%, transparent);
+}
+.vv-slot.booked {
+  border: 1px solid #e4e9f0;
+  background: #eef1f5;
+  color: #94a0b0;
+  font-weight: 500;
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
+.vv-slot.mine {
+  border: 1px solid var(--brand);
+  background: var(--brand);
+  color: #fff;
+  font-weight: 700;
+  box-shadow: 0 9px 16px -8px color-mix(in srgb, var(--brand) 60%, transparent);
+}
+.vv-day-empty {
+  padding: 26px 12px;
+  text-align: center;
+  border: 1px dashed #cbd5e1;
+  border-radius: 12px;
+  background: #fafbfd;
+}
+.vv-day-empty-icon {
+  font-size: 22px;
+  margin-bottom: 6px;
+}
+.vv-day-empty-title {
+  font-weight: 700;
+  font-size: 14px;
+  color: #33415c;
+}
+.vv-day-empty-sub {
+  font-size: 12.5px;
+  color: #5a6474;
+  font-weight: 500;
+  margin-top: 3px;
+}
+
+/* ---------- No results / status panels ---------- */
+.vv-panel {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  padding: 56px 24px;
+  text-align: center;
+  box-shadow: 0 1px 2px rgba(15, 26, 46, 0.05);
+}
+.vv-panel-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--brand) 9%, #fff);
+  color: var(--brand);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30px;
+  margin: 0 auto 16px;
+}
+.vv-panel-title {
+  font-weight: 800;
+  font-size: 18px;
+}
+.vv-panel-sub {
+  font-size: 14px;
+  color: #5a6474;
+  font-weight: 500;
+  margin: 6px auto 0;
+  max-width: 360px;
+}
+
+/* ---------- Modal ---------- */
+.vv-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(15, 10, 35, 0.5);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  animation: vv-fade 0.16s ease;
+}
+.vv-modal {
+  width: 100%;
+  max-width: 460px;
+  background: #fff;
+  border-radius: 22px;
+  box-shadow: 0 34px 80px -24px rgba(15, 10, 35, 0.55);
+  overflow: hidden;
+  animation: vv-pop 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.vv-modal-head {
+  padding: 26px 28px 6px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.vv-modal-title {
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.vv-modal-sub {
+  font-size: 13.5px;
+  color: #5a6474;
+  font-weight: 600;
+  margin-top: 5px;
+}
+.vv-close {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 9px;
+  background: #f1f5f9;
+  color: #64748b;
+  font-size: 18px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.vv-close:hover {
+  background: #e2e8f0;
+  color: #33415c;
+}
+.vv-modal-body {
+  padding: 18px 28px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.vv-readonly {
+  height: 46px;
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  border-radius: 11px;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  color: #0f1a2e;
+  font-weight: 700;
+  font-size: 15px;
+}
+.vv-readonly.muted {
+  color: #33415c;
+  font-weight: 600;
+}
+.vv-row {
+  display: flex;
+  gap: 12px;
+}
+.vv-row > * {
+  flex: 1;
+}
+
+.vv-booking-as {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--brand) 6%, #fff);
+  border: 1px solid color-mix(in srgb, var(--brand) 18%, #fff);
+}
+.vv-booking-as .vv-avatar {
+  width: 36px;
+  height: 36px;
+  font-size: 14px;
+  background: color-mix(in srgb, var(--brand) 14%, #fff);
+}
+.vv-booking-as-label {
+  font-size: 12px;
+  color: #5a6474;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.vv-booking-as-name {
+  font-size: 14.5px;
+  color: #0f1a2e;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.vv-fineprint {
+  font-size: 12px;
+  color: #5a6474;
+  font-weight: 500;
+}
+
+.vv-hint-box {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 11px 13px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--brand) 7%, #fff);
+  border: 1px dashed color-mix(in srgb, var(--brand) 30%, #fff);
+  font-size: 13px;
+  color: #33415c;
+  font-weight: 600;
+}
+.vv-hint-box b {
+  color: var(--brand);
+}
+.vv-error-box {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fbeae7;
+  border: 1px solid #f3c9c2;
+  color: #b23a2b;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.vv-modal-actions {
+  display: flex;
+  gap: 10px;
+  padding: 18px 26px 24px;
+}
+.vv-modal-footer {
+  padding: 16px 28px 26px;
+}
+.vv-btn-ghost {
+  flex: 0 0 auto;
+  height: 48px;
+  padding: 0 20px;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  background: #fff;
+  color: #33415c;
+  font-weight: 700;
+  font-size: 15px;
+  cursor: pointer;
+}
+.vv-btn-ghost:hover:not(:disabled) {
+  background: #f1f5f9;
+}
+.vv-btn-ghost:disabled {
+  border-color: #e2e8f0;
+  color: #b4bcc8;
+  cursor: not-allowed;
+}
+.vv-btn-cta {
+  flex: 1;
+  height: 48px;
+  border: none;
+  border-radius: 12px;
+  background: var(--brand);
+  color: #fff;
+  font-weight: 700;
+  font-size: 15px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  box-shadow: 0 12px 22px -12px color-mix(in srgb, var(--brand) 65%, transparent);
+  transition: background 0.12s ease;
+}
+.vv-btn-cta:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--brand) 84%, #000);
+}
+.vv-btn-cta:disabled {
+  cursor: progress;
+  opacity: 0.92;
+}
+.vv-btn-full {
+  width: 100%;
+  flex: none;
+}
+.vv-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  border-top-color: #fff;
+  border-radius: 50%;
+  display: inline-block;
+  animation: vv-spin 0.7s linear infinite;
+}
+
+/* ---------- Success / error result screens ---------- */
+.vv-result {
+  padding: 32px 28px 26px;
+}
+.vv-result-center {
+  text-align: center;
+}
+.vv-result-icon {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  margin: 0 auto 14px;
+}
+.vv-result-icon.success {
+  background: #e4f6ec;
+  color: #12854f;
+}
+.vv-result-icon.error {
+  background: #fbeae7;
+  color: #c0392b;
+}
+.vv-result-title {
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.vv-result-sub {
+  font-size: 14px;
+  color: #5a6474;
+  font-weight: 500;
+  margin-top: 6px;
+}
+.vv-result-sub.error {
+  color: #445063;
+  max-width: 340px;
+  margin: 8px auto 0;
+  line-height: 1.5;
+}
+.vv-detail-table {
+  margin-top: 22px;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  overflow: hidden;
+}
+.vv-detail-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 13px 16px;
+}
+.vv-detail-row:nth-child(odd) {
+  background: #f8fafc;
+}
+.vv-detail-row:not(:first-child) {
+  border-top: 1px solid #eef1f5;
+}
+.vv-detail-label {
+  font-size: 13px;
+  color: #5a6474;
+  font-weight: 600;
+}
+.vv-detail-value {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f1a2e;
+}
+.vv-detail-value.ref {
+  color: var(--brand);
+  letter-spacing: 0.02em;
+}
+.vv-result-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 22px;
+}
+.vv-result-actions .vv-btn-ghost,
+.vv-result-actions .vv-btn-cta {
+  flex: 1;
+}
