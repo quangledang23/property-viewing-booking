@@ -9,9 +9,8 @@ node_modules/
 dist/
 *.local
 
-# ---- Editor / tooling ----
+# ---- Editor / OS ----
 .idea/
 .vscode/
-.claude/
 .DS_Store
 Thumbs.db
