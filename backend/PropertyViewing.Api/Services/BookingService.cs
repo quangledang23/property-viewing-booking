@@ -46,7 +46,13 @@ public class BookingService : IBookingService
 
         var nowUtc = _clock.GetUtcNow().UtcDateTime;
 
-        // Rule 3: per-user cap on upcoming bookings (past ones don't count).
+        // Rule 3: no booking a slot that has already started.
+        if (start < nowUtc)
+            return BookingResult.Failure(
+                BookingErrorType.SlotInThePast,
+                "That slot is in the past. Please pick a future time.");
+
+        // Rule 4: per-user cap on upcoming bookings (past ones don't count).
         if (_maxActivePerUser > 0 &&
             _repository.CountActiveForUser(userId, nowUtc) >= _maxActivePerUser)
             return BookingResult.Failure(
@@ -62,7 +68,7 @@ public class BookingService : IBookingService
             UserId: userId,
             CreatedAtUtc: nowUtc);
 
-        // Rule 4: no double-booking. TryAdd is atomic, so concurrent requests
+        // Rule 5: no double-booking. TryAdd is atomic, so concurrent requests
         // for the same slot can't both succeed.
         if (!_repository.TryAdd(booking))
             return BookingResult.Failure(
@@ -71,6 +77,24 @@ public class BookingService : IBookingService
 
         return BookingResult.Success(booking);
     }
+
+    public CancelOutcome Cancel(Guid bookingId, string userId)
+    {
+        var booking = _repository.GetById(bookingId);
+        if (booking is null)
+            return CancelOutcome.NotFound;
+        if (booking.UserId != userId)
+            return CancelOutcome.NotOwner; // you can only cancel your own bookings
+
+        _repository.Remove(booking);
+        return CancelOutcome.Cancelled;
+    }
+
+    public IReadOnlyList<BookingResponse> GetMyBookings(string userId) =>
+        _repository.GetForUser(userId)
+            .OrderBy(b => b.StartTime)
+            .Select(b => new BookingResponse(b.Id, b.PropertyId, b.StartTime, b.EndTime, b.UserId))
+            .ToList();
 
     public SearchResponse Search(string propertyId, DateTime from, DateTime to)
     {

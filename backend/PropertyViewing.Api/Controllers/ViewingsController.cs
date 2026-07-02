@@ -55,4 +55,34 @@ public class ViewingsController : ControllerBase
 
         return Ok(_bookingService.Search(propertyId, from, to));
     }
+
+    /// <summary>Lists the signed-in user's own bookings.</summary>
+    [HttpGet("mine")]
+    [Authorize]
+    public ActionResult<IReadOnlyList<BookingResponse>> Mine()
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userId))
+            return Unauthorized(new { error = "Token is missing a user identifier." });
+
+        return Ok(_bookingService.GetMyBookings(userId));
+    }
+
+    /// <summary>Cancels one of the signed-in user's bookings.</summary>
+    [HttpDelete("{id:guid}")]
+    [Authorize]
+    public IActionResult Cancel(Guid id)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userId))
+            return Unauthorized(new { error = "Token is missing a user identifier." });
+
+        return _bookingService.Cancel(id, userId) switch
+        {
+            CancelOutcome.Cancelled => NoContent(), // 204
+            CancelOutcome.NotOwner => StatusCode(
+                StatusCodes.Status403Forbidden, new { error = "You can only cancel your own bookings." }),
+            _ => NotFound(new { error = "Booking not found." }),
+        };
+    }
 }

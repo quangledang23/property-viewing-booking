@@ -42,6 +42,34 @@ const refOf = (id) => `PB-${id.replace(/-/g, "").slice(0, 6).toUpperCase()}`;
 const today = new Date();
 const inTwoDays = new Date(today.getTime() + 2 * 86_400_000);
 
+// --- Auth persistence --------------------------------------------------------
+// Keep the token in localStorage so a page refresh (F5) doesn't sign the user
+// out. On load we drop it if the JWT has already expired.
+const AUTH_KEY = "pb.auth";
+
+function jwtExpMs(token) {
+  try {
+    const payload = JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+    return typeof payload.exp === "number" ? payload.exp * 1000 : null;
+  } catch {
+    return null;
+  }
+}
+
+function loadAuth() {
+  try {
+    const auth = JSON.parse(localStorage.getItem(AUTH_KEY));
+    const exp = auth?.token && jwtExpMs(auth.token);
+    if (!auth?.token || (exp && exp <= Date.now())) {
+      localStorage.removeItem(AUTH_KEY);
+      return null;
+    }
+    return auth;
+  } catch {
+    return null;
+  }
+}
+
 // Groups a flat slot list into ordered [{ dayKey, slots }] preserving API order.
 function groupByDay(slots) {
   const order = [];
@@ -58,7 +86,7 @@ function groupByDay(slots) {
 }
 
 export default function App() {
-  const [auth, setAuth] = useState(null); // { token, userId, email, displayName }
+  const [auth, setAuth] = useState(loadAuth); // { token, userId, email, displayName }
   const [properties, setProperties] = useState([]);
   const [propertyId, setPropertyId] = useState("");
   const [from, setFrom] = useState(toInputDate(today));
@@ -68,10 +96,10 @@ export default function App() {
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState(null);
 
-  // Slots this session's user has booked, keyed "<propertyId>|<startTime>".
-  // The search API only reports availability, so we track "your booking" locally
-  // to distinguish it (blue ✓) from someone else's booking (greyed out).
-  const [mine, setMine] = useState(() => new Set());
+  // The user's own bookings (from GET /api/viewings/mine). Used to mark "your
+  // booking" slots in the grid and to know each booking's id for cancelling.
+  // Loaded from the API so it survives a page refresh, not just this session.
+  const [myBookings, setMyBookings] = useState([]);
 
   // modal.state: "closed" | "signin" | "form" | "loading" | "success" | "error"
   const [modal, setModal] = useState({ state: "closed" });
@@ -91,6 +119,39 @@ export default function App() {
       setResult(null);
     } finally {
       setSearching(false);
+    }
+  };
+
+  // Persist / clear the token so it survives a refresh.
+  useEffect(() => {
+    if (auth) localStorage.setItem(AUTH_KEY, JSON.stringify(auth));
+    else localStorage.removeItem(AUTH_KEY);
+  }, [auth]);
+
+  // Whenever the signed-in user changes, (re)load their bookings.
+  useEffect(() => {
+    if (!auth) {
+      setMyBookings([]);
+      return;
+    }
+    let cancelled = false;
+    api
+      .myBookings(auth.token)
+      .then((list) => !cancelled && setMyBookings(list))
+      .catch((err) => {
+        if (err.status === 401) setAuth(null); // token expired/invalid → sign out
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [auth]);
+
+  const reloadMine = async () => {
+    if (!auth) return;
+    try {
+      setMyBookings(await api.myBookings(auth.token));
+    } catch (err) {
+      if (err.status === 401) setAuth(null);
     }
   };
 
@@ -119,11 +180,14 @@ export default function App() {
 
   // Availability grid, derived from the last search result.
   const gridPropertyId = result?.propertyId ?? propertyId;
+  // Map "<propertyId>|<startTime>" -> the user's booking, so we can flag their
+  // own slots and know the booking id to cancel.
+  const myByKey = new Map(myBookings.map((b) => [`${b.propertyId}|${b.startTime}`, b]));
   const days = groupByDay(result?.slots ?? []).map(({ dayKey, slots }) => {
     const cells = slots.map((slot) => {
-      const isMine = mine.has(`${gridPropertyId}|${slot.startTime}`);
-      const status = isMine ? "mine" : slot.isAvailable ? "available" : "booked";
-      return { slot, time: timeOf(slot.startTime), status };
+      const booking = myByKey.get(`${gridPropertyId}|${slot.startTime}`);
+      const status = booking ? "mine" : slot.isAvailable ? "available" : "booked";
+      return { slot, time: timeOf(slot.startTime), status, booking };
     });
     const availCount = cells.filter((c) => c.status === "available").length;
     return {
@@ -146,10 +210,16 @@ export default function App() {
     setSignInError("");
   };
 
-  const openSlot = (slot) => {
+  // A cell is either bookable (available) or the user's own (offer to cancel).
+  const openCell = (cell) => {
     setSignInError("");
-    if (!auth) setModal({ state: "signin", intent: "book", slot });
-    else setModal({ state: "form", slot });
+    if (cell.status === "mine") {
+      setModal({ state: "cancel", slot: cell.slot, booking: cell.booking });
+    } else if (!auth) {
+      setModal({ state: "signin", intent: "book", slot: cell.slot });
+    } else {
+      setModal({ state: "form", slot: cell.slot });
+    }
   };
 
   const openHeaderSignIn = () => {
@@ -172,7 +242,7 @@ export default function App() {
 
   const signOut = () => {
     setAuth(null);
-    setMine(new Set());
+    setMyBookings([]);
     closeModal();
   };
 
@@ -182,16 +252,41 @@ export default function App() {
     setModal({ state: "loading", slot });
     try {
       const booking = await api.book(gridPropertyId, slot.startTime, auth.token);
-      setMine((prev) => new Set(prev).add(`${gridPropertyId}|${slot.startTime}`));
       setModal({ state: "success", slot, booking });
+      reloadMine(); // so the slot now shows as "your booking"
       runSearch(gridPropertyId, from, to); // refresh availability
     } catch (err) {
-      if (err.code === "SlotAlreadyBooked") {
+      if (err.status === 401) {
+        setAuth(null);
+        setModal({ state: "signin", intent: "book", slot });
+      } else if (err.code === "SlotAlreadyBooked") {
         setModal({ state: "error", slot, errorType: "taken" });
         runSearch(gridPropertyId, from, to); // someone else took it — refresh
       } else {
         // Includes the per-user cap (TooManyActiveBookings): show the API message.
         setModal({ state: "error", slot, errorType: "generic", message: err.message });
+      }
+    }
+  };
+
+  const confirmCancel = async () => {
+    if (!auth || modal.state !== "cancel" || !modal.booking) return;
+    const { slot, booking } = modal;
+    setModal({ state: "cancelLoading", slot, booking });
+    try {
+      await api.cancel(booking.id, auth.token);
+      setModal({ state: "cancelled", slot });
+      reloadMine();
+      runSearch(gridPropertyId, from, to); // the slot is free again
+    } catch (err) {
+      if (err.status === 401) {
+        setAuth(null);
+        closeModal();
+      } else {
+        // 404 means it's already gone — treat as done and refresh.
+        setModal({ state: "cancelled", slot });
+        reloadMine();
+        runSearch(gridPropertyId, from, to);
       }
     }
   };
@@ -282,7 +377,7 @@ export default function App() {
         {!searchError && hasDays && (
           <div className="vv-days">
             {days.map((day) => (
-              <DayCard key={day.dayKey} day={day} onPick={openSlot} />
+              <DayCard key={day.dayKey} day={day} onPick={openCell} />
             ))}
           </div>
         )}
@@ -312,6 +407,7 @@ export default function App() {
           onClose={closeModal}
           onSignIn={doSignIn}
           onConfirm={confirmBooking}
+          onCancelConfirm={confirmCancel}
           onErrorPrimary={() =>
             modal.errorType === "generic" && modal.slot
               ? setModal({ state: "form", slot: modal.slot })
@@ -371,7 +467,7 @@ function DayCard({ day, onPick }) {
         <div className="vv-day-badge">{day.availCount} open</div>
       </div>
 
-      {day.availCount > 0 ? (
+      {day.cells.some((c) => c.status !== "booked") ? (
         <div className="vv-cells">
           {day.cells.map((cell) =>
             cell.status === "available" ? (
@@ -379,14 +475,20 @@ function DayCard({ day, onPick }) {
                 key={cell.slot.startTime}
                 type="button"
                 className="vv-slot available"
-                onClick={() => onPick(cell.slot)}
+                onClick={() => onPick(cell)}
               >
                 {cell.time}
               </button>
             ) : cell.status === "mine" ? (
-              <div key={cell.slot.startTime} className="vv-slot mine">
+              <button
+                key={cell.slot.startTime}
+                type="button"
+                className="vv-slot mine"
+                title="Your booking — click to cancel"
+                onClick={() => onPick(cell)}
+              >
                 {cell.time} ✓
-              </div>
+              </button>
             ) : (
               <div key={cell.slot.startTime} className="vv-slot booked">
                 {cell.time}
@@ -417,6 +519,7 @@ function Modal({
   onClose,
   onSignIn,
   onConfirm,
+  onCancelConfirm,
   onErrorPrimary,
 }) {
   const slot = modal.slot;
@@ -424,6 +527,31 @@ function Modal({
   return (
     <div className="vv-overlay" onClick={onClose}>
       <div className="vv-modal" role="dialog" onClick={(e) => e.stopPropagation()}>
+        {(modal.state === "cancel" || modal.state === "cancelLoading") && (
+          <CancelBody
+            modal={modal}
+            slot={slot}
+            propertyName={propertyName}
+            onClose={onClose}
+            onConfirm={onCancelConfirm}
+          />
+        )}
+
+        {modal.state === "cancelled" && (
+          <div className="vv-result">
+            <div className="vv-result-center">
+              <div className="vv-result-icon success">✓</div>
+              <div className="vv-result-title">Viewing cancelled</div>
+              <div className="vv-result-sub">Your slot has been released and is open again.</div>
+            </div>
+            <div className="vv-result-actions">
+              <button type="button" className="vv-btn-cta vv-btn-full" onClick={onClose}>
+                Done
+              </button>
+            </div>
+          </div>
+        )}
+
         {modal.state === "signin" && (
           <SignInBody
             modal={modal}
@@ -585,6 +713,55 @@ function BookingFormBody({ modal, slot, auth, propertyName, onClose, onConfirm }
             </>
           ) : (
             "Confirm booking"
+          )}
+        </button>
+      </div>
+    </>
+  );
+}
+
+function CancelBody({ modal, slot, propertyName, onClose, onConfirm }) {
+  const loading = modal.state === "cancelLoading";
+  const timeLabel = `${timeOf(slot.startTime)}–${timeOf(modal.booking?.endTime ?? slot.endTime)}`;
+  return (
+    <>
+      <div className="vv-modal-head">
+        <div>
+          <div className="vv-modal-title">Cancel this viewing?</div>
+          <div className="vv-modal-sub">This frees the slot for other viewers.</div>
+        </div>
+        <button type="button" className="vv-close" onClick={onClose}>
+          ×
+        </button>
+      </div>
+      <div className="vv-modal-body">
+        <div className="vv-row">
+          <div>
+            <div className="vv-label">Property</div>
+            <div className="vv-readonly">{propertyName}</div>
+          </div>
+          <div>
+            <div className="vv-label">Time</div>
+            <div className="vv-readonly">{timeLabel}</div>
+          </div>
+        </div>
+        <div>
+          <div className="vv-label">Date</div>
+          <div className="vv-readonly muted">{fullDateOf(dayKeyOf(slot.startTime))}</div>
+        </div>
+      </div>
+      <div className="vv-modal-actions">
+        <button type="button" className="vv-btn-ghost" disabled={loading} onClick={onClose}>
+          Keep booking
+        </button>
+        <button type="button" className="vv-btn-danger" disabled={loading} onClick={onConfirm}>
+          {loading ? (
+            <>
+              <span className="vv-spinner" />
+              Cancelling…
+            </>
+          ) : (
+            "Cancel viewing"
           )}
         </button>
       </div>

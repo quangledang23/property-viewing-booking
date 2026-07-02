@@ -15,4 +15,10 @@ public interface IBookingService
     /// the date range, each flagged as available or already booked.
     /// </summary>
     SearchResponse Search(string propertyId, DateTime from, DateTime to);
+
+    /// <summary>Cancels a booking the user owns.</summary>
+    CancelOutcome Cancel(Guid bookingId, string userId);
+
+    /// <summary>Returns the user's own bookings, earliest first.</summary>
+    IReadOnlyList<BookingResponse> GetMyBookings(string userId);
 }

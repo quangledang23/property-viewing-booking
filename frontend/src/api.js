@@ -41,4 +41,8 @@ export const api = {
       body: { propertyId, startTime },
       token,
     }),
+
+  myBookings: (token) => request("/api/viewings/mine", { token }),
+
+  cancel: (id, token) => request(`/api/viewings/${id}`, { method: "DELETE", token }),
 };

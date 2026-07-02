@@ -19,11 +19,11 @@ public class BookingServiceTests
         new FixedClock(new DateTimeOffset(2026, 7, 1, 0, 0, 0, TimeSpan.Zero));
 
     // maxActive defaults high so the existing rule tests are unaffected by the cap.
-    private static BookingService CreateService(int maxActive = 100) =>
+    private static BookingService CreateService(int maxActive = 100, TimeProvider? clock = null) =>
         new(
             new InMemoryViewingRepository(),
             Options.Create(new BookingOptions { MaxActiveBookingsPerUser = maxActive }),
-            Clock);
+            clock ?? Clock);
 
     // A fixed date keeps the tests deterministic; only the time-of-day matters
     // for the alignment / business-hours rules.
@@ -153,6 +153,67 @@ public class BookingServiceTests
         var tenThirty = response.Slots.Single(s => s.StartTime == At(10, 30));
         Assert.False(tenAm.IsAvailable);   // booked
         Assert.True(tenThirty.IsAvailable); // still free
+    }
+
+    [Fact]
+    public void Book_SlotInThePast_IsRejected()
+    {
+        // Clock is set to after the test slot (07-06), so the slot is in the past.
+        var lateClock = new FixedClock(new DateTimeOffset(2026, 7, 8, 0, 0, 0, TimeSpan.Zero));
+        var service = CreateService(clock: lateClock);
+
+        var result = service.Book(PropertyId, At(10, 0), UserId);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(BookingErrorType.SlotInThePast, result.Error);
+    }
+
+    [Fact]
+    public void Cancel_OwnBooking_FreesTheSlot()
+    {
+        var service = CreateService();
+        var booking = service.Book(PropertyId, At(10, 0), UserId).Booking!;
+
+        var outcome = service.Cancel(booking.Id, UserId);
+
+        Assert.Equal(CancelOutcome.Cancelled, outcome);
+        Assert.Empty(service.GetMyBookings(UserId));
+        var slot = service.Search(PropertyId, At(0, 0), At(0, 0)).Slots.Single(s => s.StartTime == At(10, 0));
+        Assert.True(slot.IsAvailable); // bookable again
+    }
+
+    [Fact]
+    public void Cancel_UnknownBooking_ReturnsNotFound()
+    {
+        var service = CreateService();
+
+        Assert.Equal(CancelOutcome.NotFound, service.Cancel(Guid.NewGuid(), UserId));
+    }
+
+    [Fact]
+    public void Cancel_OtherUsersBooking_IsRejectedAndKept()
+    {
+        var service = CreateService();
+        var booking = service.Book(PropertyId, At(10, 0), "user-a").Booking!;
+
+        var outcome = service.Cancel(booking.Id, "user-b");
+
+        Assert.Equal(CancelOutcome.NotOwner, outcome);
+        Assert.Single(service.GetMyBookings("user-a")); // still there
+    }
+
+    [Fact]
+    public void GetMyBookings_ReturnsOnlyTheUsersBookings()
+    {
+        var service = CreateService();
+        service.Book(PropertyId, At(9, 0), UserId);
+        service.Book(PropertyId, At(9, 30), UserId);
+        service.Book(PropertyId, At(10, 0), "someone-else");
+
+        var mine = service.GetMyBookings(UserId);
+
+        Assert.Equal(2, mine.Count);
+        Assert.All(mine, b => Assert.Equal(UserId, b.UserId));
     }
 
     [Fact]

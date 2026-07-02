@@ -349,6 +349,15 @@ select.vv-control {
   font-weight: 700;
   box-shadow: 0 9px 16px -8px color-mix(in srgb, var(--brand) 60%, transparent);
 }
+button.vv-slot.mine {
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+}
+button.vv-slot.mine:hover {
+  background: #c0392b; /* red to signal cancel */
+  border-color: #c0392b;
+  box-shadow: 0 9px 16px -8px rgba(192, 57, 43, 0.6);
+}
 .vv-day-empty {
   padding: 26px 12px;
   text-align: center;
@@ -608,6 +617,30 @@ select.vv-control {
 .vv-btn-full {
   width: 100%;
   flex: none;
+}
+.vv-btn-danger {
+  flex: 1;
+  height: 48px;
+  border: none;
+  border-radius: 12px;
+  background: #c0392b;
+  color: #fff;
+  font-weight: 700;
+  font-size: 15px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  box-shadow: 0 12px 22px -12px rgba(192, 57, 43, 0.65);
+  transition: background 0.12s ease;
+}
+.vv-btn-danger:hover:not(:disabled) {
+  background: #96271b;
+}
+.vv-btn-danger:disabled {
+  cursor: progress;
+  opacity: 0.92;
 }
 .vv-spinner {
   width: 16px;

@@ -122,8 +122,17 @@ two simultaneous requests for the same free slot cannot both succeed — no
 explicit locking required. **A per-user cap** (`Booking:MaxActiveBookingsPerUser`,
 default 5, set 0 to disable) stops one account from hoarding every slot; only
 *upcoming* bookings count, so the allowance frees up as viewings pass. "Now" is
-read through .NET 8's `TimeProvider` so the rule is deterministically testable. Business rules are kept as pure, testable constants in
-`SlotRules`, shared by both the service and the tests so they can never drift.
+read through .NET 8's `TimeProvider` so the rule is deterministically testable. The
+same clock also **blocks booking slots in the past**. Business rules are kept as
+pure, testable constants in `SlotRules`, shared by both the service and the tests
+so they can never drift.
+
+Users can **cancel** their own bookings (`DELETE /api/viewings/{id}`) — ownership
+is checked against the JWT (403 otherwise), and the freed slot immediately becomes
+bookable again. `GET /api/viewings/mine` lists a user's bookings; the frontend uses
+it to highlight "your" slots and to drive cancellation. The JWT is kept in the
+browser's `localStorage`, so a page refresh no longer forces a re-login (it is
+dropped automatically once the token expires).
 
 One small contract deviation, made for the UI's benefit: the search endpoint
 returns *every* slot in business hours each tagged with an `isAvailable` flag,
@@ -157,13 +166,17 @@ Things I would do next to take this from a solid foundation toward production:
 - Enforce **HTTPS**, add **rate limiting** on `/auth/login` and the booking
   endpoint, hash passwords (they are seeded in plain text today), and add
   stronger **input validation** (model annotations / FluentValidation).
+- The token is stored in `localStorage` for refresh-persistence, which is
+  XSS-readable; a hardened setup would use an **httpOnly, Secure cookie** (with
+  CSRF protection) or short-lived tokens plus a refresh flow.
 
 ### Architecture & performance
 - A **real database** (EF Core + PostgreSQL) is now wired up as a production
   option; next would be connection resiliency, read replicas, and moving
   migrations into a deploy step rather than app start-up.
 - Add **caching** for search results and **pagination** for large date ranges.
-- Support **cancellation and rescheduling** of bookings.
+- **Cancellation** is implemented; **rescheduling** (and a dedicated "my bookings"
+  page spanning all properties) would be the next booking-management features.
 - Add **agent-facing views** (see all bookings across properties) and role-based
   authorization.
 - Send **email confirmations / notifications** on booking, and add reminders.

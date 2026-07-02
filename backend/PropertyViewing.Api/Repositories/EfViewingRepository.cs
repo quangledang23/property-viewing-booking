@@ -35,4 +35,16 @@ public class EfViewingRepository : IViewingRepository
 
     public int CountActiveForUser(string userId, DateTime fromUtc) =>
         _db.Bookings.Count(b => b.UserId == userId && b.StartTime >= fromUtc);
+
+    public Booking? GetById(Guid id) =>
+        _db.Bookings.FirstOrDefault(b => b.Id == id);
+
+    public bool Remove(Booking booking)
+    {
+        _db.Bookings.Remove(booking);
+        return _db.SaveChanges() > 0;
+    }
+
+    public IReadOnlyList<Booking> GetForUser(string userId) =>
+        _db.Bookings.Where(b => b.UserId == userId).OrderBy(b => b.StartTime).ToList();
 }

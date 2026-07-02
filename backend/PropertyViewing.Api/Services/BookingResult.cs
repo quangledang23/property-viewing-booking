@@ -9,8 +9,17 @@ public enum BookingErrorType
     InvalidRequest,          // -> 400 (e.g. missing property id)
     NotAlignedToBoundary,    // -> 400
     OutsideBusinessHours,    // -> 400
+    SlotInThePast,           // -> 400
     SlotAlreadyBooked,       // -> 409
     TooManyActiveBookings,   // -> 409 (per-user upcoming-booking cap reached)
+}
+
+/// <summary>Result of cancelling a booking.</summary>
+public enum CancelOutcome
+{
+    Cancelled,   // -> 204
+    NotFound,    // -> 404
+    NotOwner,    // -> 403 (booking belongs to another user)
 }
 
 /// <summary>Outcome of a booking attempt, keeping the service free of HTTP concerns.</summary>

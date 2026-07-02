@@ -21,4 +21,13 @@ public class InMemoryViewingRepository : IViewingRepository
 
     public int CountActiveForUser(string userId, DateTime fromUtc) =>
         _bookings.Values.Count(b => b.UserId == userId && b.StartTime >= fromUtc);
+
+    public Booking? GetById(Guid id) =>
+        _bookings.Values.FirstOrDefault(b => b.Id == id);
+
+    public bool Remove(Booking booking) =>
+        _bookings.TryRemove((booking.PropertyId, booking.StartTime), out _);
+
+    public IReadOnlyList<Booking> GetForUser(string userId) =>
+        _bookings.Values.Where(b => b.UserId == userId).ToList();
 }
