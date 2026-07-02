@@ -96,12 +96,10 @@ export default function App() {
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState(null);
 
-  // The user's own bookings (from GET /api/viewings/mine). Used to mark "your
-  // booking" slots in the grid and to know each booking's id for cancelling.
-  // Loaded from the API so it survives a page refresh, not just this session.
+  // The user's own bookings, from GET /api/viewings/mine — used to flag "your"
+  // slots and to know each booking's id for cancelling. Survives a refresh.
   const [myBookings, setMyBookings] = useState([]);
 
-  // modal.state: "closed" | "signin" | "form" | "loading" | "success" | "error"
   const [modal, setModal] = useState({ state: "closed" });
   const [email, setEmail] = useState("demo@pb.com");
   const [password, setPassword] = useState("demo123");
@@ -122,7 +120,6 @@ export default function App() {
     }
   };
 
-  // Persist / clear the token so it survives a refresh.
   useEffect(() => {
     if (auth) localStorage.setItem(AUTH_KEY, JSON.stringify(auth));
     else localStorage.removeItem(AUTH_KEY);

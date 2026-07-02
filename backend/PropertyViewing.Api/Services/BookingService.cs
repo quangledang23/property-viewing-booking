@@ -84,7 +84,7 @@ public class BookingService : IBookingService
         if (booking is null)
             return CancelOutcome.NotFound;
         if (booking.UserId != userId)
-            return CancelOutcome.NotOwner; // you can only cancel your own bookings
+            return CancelOutcome.NotOwner;
 
         _repository.Remove(booking);
         return CancelOutcome.Cancelled;
